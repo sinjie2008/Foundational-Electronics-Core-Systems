@@ -84,7 +84,7 @@ set by product family. Batch responses retain their existing shape.
 
 Catalog Manager's `series_product_type` and `series_test_frequency` metadata
 remain editable. The latter retains the original test conditions, including
-any test voltages and part mappings. The detail summary displays discrete
+test amplitudes and part mappings. The detail summary displays discrete
 frequencies such as `100 / 250 MHz` or a continuous range such as `1–2 MHz`
 when the metadata identifies one. Unavailable frequencies are omitted.
 Additional test conditions can be supplied with a reading before each ` | `

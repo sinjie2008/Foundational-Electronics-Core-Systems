@@ -23,8 +23,8 @@ final class SeriesTestFrequency
             return null;
         }
 
-        // Test voltages can accompany frequencies. Only the frequency belongs in the overview.
-        $text = preg_replace('~(?<![\w.])' . self::DECIMAL . ' *(?:[muµμ]?V) */ *(?=' . self::DECIMAL . ')~iu', '', $text);
+        // The source may pair the frequency with a voltage or current amplitude.
+        $text = preg_replace('~(?<![\w.])' . self::DECIMAL . ' *(?:[muµμ]?[VA]) */ *(?=' . self::DECIMAL . ')~iu', '', $text);
         $endpoints = preg_split('/ *(?:[–−-]| to ) */iu', $text ?? '');
         if (count($endpoints) === 2) {
             $readings = self::readings($endpoints);
