@@ -27,11 +27,15 @@ The read-only path API queries the existing catalog tables directly. It requires
 | `GET /api/series/{path}/facets` | Value counts for public product fields. |
 | `GET /api/search?q={keyword}` | Matching category/series names and product SKU, name or description. |
 | `GET /api/series/{path}/summary` | Part count, engineering summaries and public media for one Series. |
-| `GET /api/categories/{path}/summaries` | The same summaries for a category and its descendants, grouped by direct parent category. |
+| `GET /api/categories/{path}/summaries` | Batch summaries for a category and its descendants, grouped by direct parent category. |
 
 Use the `path` returned by the tree or resolve response. Paths follow the category hierarchy and current names; duplicate sibling names receive ID suffixes that avoid other sibling slugs. Renaming or reparenting nodes can change their paths. The parts route is `/parts`; there is no separate public `/products` route.
 
 Parts accept `search`, `filter[fieldKey]` (one value or an array of alternatives), `sort` (`id`, `sku`, `name` or a public field key), `direction` (`asc` or `desc`), `page` and `per_page` (1–100, default 25). Field filters match values case-insensitively. Public-hidden fields and metadata are excluded. Other HTTP methods return 405.
+
+`GET /api/categories/{path}` returns the category's banner description at `data.content.category_banner_description`. It reads the existing nullable `category_content.value` by category ID and field key. The key is omitted when no row exists and is `null` when the description is cleared.
+
+Catalog Manager opts in to this field on `GET /public/api/catalog/hierarchy.php?includeCategoryDescription=1` and saves it through the existing `v1.saveNode` action. For category nodes, the optional `category_banner_description` accepts a string of up to 65,535 UTF-8 bytes. Empty or whitespace-only text and `null` clear the description. Omitting the field preserves its saved value. The manager can edit multiple lines as plain text.
 
 Category media URLs use the CSV image column as their key. Series and part media URLs use the existing metadata or part field key. Each URL targets the registered public-alias route `/api/media/public.php`.
 
@@ -69,6 +73,23 @@ specifications are in each row's `specifications` map. A table consumer can map
 `series` to the Series name and `partCount`, `dimensions` to `dimensions.display`,
 each technical field key to its `display`, and `media.series_product_image` and
 `media.series_product_spec` to the corresponding image and download.
+
+The single-series endpoint adds `data.specificationSummary` for detail views.
+Each available item has a stable `key`, a `label`, a ready-to-render `display`,
+a `unit` or `null`, and `status: "available"`. Array order is display order.
+The list starts with Product Type and Test Frequency when available, followed
+by Number of Parts, Dimensions and the applicable electrical specifications.
+Electrical displays use the existing engineering aggregates, with priorities
+set by product family. Batch responses retain their existing shape.
+
+Catalog Manager's `series_product_type` and `series_test_frequency` metadata
+remain editable. The latter retains the original test conditions, including
+any test voltages and part mappings. The detail summary displays discrete
+frequencies such as `100 / 250 MHz` or a continuous range such as `1–2 MHz`
+when the metadata identifies one. Unavailable frequencies are omitted.
+Additional test conditions can be supplied with a reading before each ` | `
+and semicolons between readings, for example
+`0.1 V / 100 kHz | inductance; 10 MHz | impedance`.
 
 #### Aggregation and availability
 
@@ -127,9 +148,8 @@ or pagination inputs return 422, and other HTTP methods return 405. The endpoint
 read the live Catalog and Media Library on each request with `Cache-Control: no-store`.
 Part and media updates are visible without an aggregate refresh job.
 
-For example, this is an excerpt from the local A4K summary response. The series
-also appears in the same shape under the Chip Array Ferrite Bead group in the
-General EMC batch.
+For example, this is an excerpt of the shared summary fields for A4K. These
+fields also appear under the Chip Array Ferrite Bead group in the General EMC batch.
 
 ```json
 {

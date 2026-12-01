@@ -89,7 +89,9 @@ final class PublicProductApiService
         $group = $parent === null
             ? ['category' => null, 'series' => [$this->pub($node)]]
             : $this->summaryGroup($parent);
-        return $this->summarize([$group], [$node['id']])[0]['series'][0];
+        $summary = $this->summarize([$group], [$node['id']])[0]['series'][0];
+        $summary['specificationSummary'] = SeriesSpecificationSummary::items($summary, $this->metadata((int) $node['id']));
+        return $summary;
     }
 
     public function categorySummaries(string $path, array $query): array

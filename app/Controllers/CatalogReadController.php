@@ -47,7 +47,7 @@ final class CatalogReadController
         Logger::info('request_start', ['route' => $route, 'method' => $method, 'action' => 'catalog.hierarchy'], $correlationId);
 
         try {
-            $tree = $this->newService()->getHierarchy();
+            $tree = $this->newService()->getHierarchy(Request::query('includeCategoryDescription') === '1');
             Response::success($tree, 200, $correlationId);
         } catch (Throwable $e) {
             Logger::error('request_failed', [

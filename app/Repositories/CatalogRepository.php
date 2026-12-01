@@ -26,7 +26,7 @@ final class CatalogRepository
      *
      * @return list<array<string, mixed>>
      */
-    public function getHierarchyCategories(): array
+    public function getHierarchyCategories(bool $includeCategoryDescription = false): array
     {
         $this->ensureTypstTemplatingColumn();
         $columns = ['id', 'parent_id', 'name', 'type', 'display_order', 'typst_templating_enabled'];
@@ -34,8 +34,19 @@ final class CatalogRepository
             $columns[] = 'latex_templating_enabled';
         }
 
+        $contentJoin = '';
+        if ($includeCategoryDescription) {
+            if (HierarchyRepository::hasCategoryContentTable($this->db)) {
+                $columns[] = 'cc.value AS category_banner_description';
+                $contentJoin = " LEFT JOIN category_content cc ON cc.category_id = category.id"
+                    . " AND category.type = 'category' AND cc.field_key = 'category_banner_description'";
+            } else {
+                $columns[] = 'NULL AS category_banner_description';
+            }
+        }
+
         $result = $this->db->query(
-            'SELECT ' . implode(', ', $columns) . ' FROM category ORDER BY display_order ASC, name ASC'
+            'SELECT ' . implode(', ', $columns) . ' FROM category' . $contentJoin . ' ORDER BY display_order ASC, name ASC'
         );
         $rows = [];
         while ($row = $result->fetch_assoc()) {

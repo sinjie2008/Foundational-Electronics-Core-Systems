@@ -93,6 +93,11 @@
                             <div>Display Order: <input type="number" id="create-display-order" name="displayOrder"
                                     value="0">
                             </div>
+                            <div id="create-category-description-field">
+                                <label for="create-category-banner-description">Category Banner Description:</label>
+                                <textarea id="create-category-banner-description" rows="4"
+                                    class="form-control"></textarea>
+                            </div>
                             <div><button type="submit">Add Node</button></div>
                         </form>
                     </div>
@@ -106,6 +111,12 @@
                             <div>Type: <span id="update-node-type-text">N/A</span></div>
                             <div>Name: <input type="text" id="update-node-name" required></div>
                             <div>Display Order: <input type="number" id="update-node-display-order" value="0"></div>
+                            <div id="update-category-description-field" hidden>
+                                <label for="update-category-banner-description">Category Banner Description:</label>
+                                <textarea id="update-category-banner-description" rows="5"
+                                    class="form-control"></textarea>
+                                <small>Leave empty and save to clear this description.</small>
+                            </div>
                             <div class="inline-actions">
                                 <button type="submit" id="node-update-submit">Save Node</button>
                                 <button type="button" id="node-delete-button">Delete Selected Node</button>

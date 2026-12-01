@@ -27,15 +27,18 @@ final class CatalogService
      *
      * @return array<int, array<string, mixed>>
      */
-    public function getHierarchy(): array
+    public function getHierarchy(bool $includeCategoryDescription = false): array
     {
         $categories = [];
-        foreach ($this->catalog->getHierarchyCategories() as $row) {
+        foreach ($this->catalog->getHierarchyCategories($includeCategoryDescription) as $row) {
             $row['id'] = (int) $row['id'];
             $row['parent_id'] = $row['parent_id'] ? (int) $row['parent_id'] : null;
             $row['display_order'] = (int) $row['display_order'];
             $legacyFlag = (int) ($row['latex_templating_enabled'] ?? 0);
             $row['typst_templating_enabled'] = ((int) ($row['typst_templating_enabled'] ?? $legacyFlag)) === 1;
+            if ($row['type'] !== 'category') {
+                unset($row['category_banner_description']);
+            }
             $row['children'] = [];
             $row['products'] = [];
             $row['product_count'] = 0;

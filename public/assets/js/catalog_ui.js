@@ -32,6 +32,8 @@ export class CatalogUI {
             createNodeName: '#create-node-name',
             createNodeType: '#create-node-type',
             createDisplayOrder: '#create-display-order',
+            createCategoryDescription: '#create-category-banner-description',
+            createCategoryDescriptionField: '#create-category-description-field',
             updateNodeId: '#update-node-id',
             updateNodeIdText: '#update-node-id-text',
             updateNodeParentId: '#update-node-parent-id',
@@ -39,6 +41,8 @@ export class CatalogUI {
             updateNodeTypeValue: '#update-node-type-value',
             updateNodeName: '#update-node-name',
             updateNodeDisplayOrder: '#update-node-display-order',
+            updateCategoryDescription: '#update-category-banner-description',
+            updateCategoryDescriptionField: '#update-category-description-field',
             seriesFieldsTable: '#series-fields-table',
             seriesFieldForm: '#series-field-form',
             seriesFieldId: '#series-field-id',
@@ -675,6 +679,7 @@ export class CatalogUI {
                     node.latex_templating_enabled ??
                     false
                 ),
+                categoryBannerDescription: (node.category_banner_description ?? '').replace(/\r/g, ''),
                 children: Array.isArray(node.children) ? node.children : [],
             };
             page.state.nodeIndex.set(normalized.id, normalized);
@@ -1104,6 +1109,9 @@ export class CatalogUI {
         const page = this;
         const node = page.state.nodeIndex.get(page.state.selectedNodeId);
         const $details = page.$el('selectedNodeDetails');
+        const isCategory = node?.type === 'category';
+        page.$el('updateCategoryDescriptionField').prop('hidden', !isCategory);
+        page.$el('updateCategoryDescription').val(isCategory ? node.categoryBannerDescription : '');
         if (!node) {
             $details.text('Select a category or series to view details.');
             page.$el('updateNodeId').val('');
@@ -1128,7 +1136,6 @@ export class CatalogUI {
                 ? '(root)'
                 : node.parentId;
 
-        const isCategory = node.type === 'category';
         const isSeries = node.type === 'series';
         const info = [
             `ID: ${node.id}`,
@@ -1176,7 +1183,7 @@ export class CatalogUI {
             if (clearStatus) {
                 page.setStatus('catalog', '');
             }
-            const response = await page.toPromise($.getJSON('api/catalog/hierarchy.php'));
+            const response = await page.toPromise($.getJSON('api/catalog/hierarchy.php', { includeCategoryDescription: 1 }));
             if (!response.success) {
                 page.handleErrorResponse(response, 'catalog');
                 return;
@@ -2051,6 +2058,10 @@ export class CatalogUI {
             }, 300);
         });
 
+        page.$el('createNodeType').on('change', () => {
+            page.$el('createCategoryDescriptionField').prop('hidden', page.$el('createNodeType').val() !== 'category');
+        });
+
         page.$el('nodeCreateForm').on('submit', async (event) => {
             event.preventDefault();
             const parentValue = page.$el('createParentId').val();
@@ -2060,6 +2071,9 @@ export class CatalogUI {
                 name: page.$el('createNodeName').val(),
                 type: page.$el('createNodeType').val(),
                 displayOrder: page.toInt(page.$el('createDisplayOrder').val()),
+                category_banner_description: page.$el('createNodeType').val() === 'category'
+                    ? page.$el('createCategoryDescription').val()
+                    : undefined,
             };
             try {
                 const response = await page.postJson('v1.saveNode', payload);
@@ -2069,6 +2083,7 @@ export class CatalogUI {
                 }
                 page.setStatus('catalog', 'Node created.', false);
                 page.$el('nodeCreateForm')[0].reset();
+                page.$el('createNodeType').trigger('change');
                 await page.loadHierarchy({ clearStatus: false });
             } catch (error) {
                 console.error(error);
@@ -2083,6 +2098,7 @@ export class CatalogUI {
                 return;
             }
             const selectedNode = page.state.nodeIndex.get(page.state.selectedNodeId);
+            const description = page.$el('updateCategoryDescription').val();
             const displayOrderInput = page.toInt(
                 page.$el('updateNodeDisplayOrder').val(),
                 selectedNode?.displayOrder ?? 0
@@ -2096,6 +2112,9 @@ export class CatalogUI {
                 displayOrder: displayOrderInput,
                 type: page.$el('updateNodeTypeValue').val(),
             };
+            if (selectedNode?.type === 'category' && description !== selectedNode.categoryBannerDescription) {
+                payload.category_banner_description = description;
+            }
             try {
                 const response = await page.postJson('v1.saveNode', payload);
                 if (!response.success) {

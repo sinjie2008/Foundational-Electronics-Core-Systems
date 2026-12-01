@@ -76,8 +76,19 @@ final class HierarchyService
             ? ($payload['parentId'] !== null ? (int) $payload['parentId'] : null)
             : null;
         $displayOrder = isset($payload['displayOrder']) ? (int) $payload['displayOrder'] : 0;
+        $hasDescription = $type === 'category' && array_key_exists('category_banner_description', $payload);
+        $description = $hasDescription ? $payload['category_banner_description'] : null;
 
         $errors = [];
+        if ($description !== null) {
+            if (!is_string($description)) {
+                $errors['category_banner_description'] = 'Description must be text.';
+            } elseif (strlen($description) > 65535) {
+                $errors['category_banner_description'] = 'Description cannot exceed 65,535 UTF-8 bytes.';
+            } elseif (preg_match('/^\s*$/uD', $description) === 1) {
+                $description = null;
+            }
+        }
         if ($name === '') {
             $errors['name'] = 'Name is required.';
         }
@@ -126,12 +137,34 @@ final class HierarchyService
                 }
             }
 
-            $this->repository->updateNode($parentId, $name, $type, $displayOrder, $nodeId);
-            $result = $this->loadCategory($nodeId);
-        } else {
-            $newId = $this->insertCategoryNode($parentId, $name, $type, $displayOrder);
-            $result = $this->loadCategory($newId);
         }
+
+        if ($hasDescription && !HierarchyRepository::hasCategoryContentTable($this->connection)) {
+            if ($description !== null) {
+                throw new CatalogApiException('CATEGORY_CONTENT_UNAVAILABLE', 'Category description storage is unavailable.', 503);
+            }
+            $hasDescription = false;
+        }
+        if ($hasDescription) {
+            $this->connection->begin_transaction();
+        }
+        try {
+            if ($nodeId === null) {
+                $nodeId = $this->insertCategoryNode($parentId, $name, $type, $displayOrder);
+            } else {
+                $this->repository->updateNode($parentId, $name, $type, $displayOrder, $nodeId);
+            }
+            if ($hasDescription) {
+                $this->repository->saveCategoryBannerDescription($nodeId, $description);
+                $this->connection->commit();
+            }
+        } catch (\Throwable $error) {
+            if ($hasDescription) {
+                $this->connection->rollback();
+            }
+            throw $error;
+        }
+        $result = $this->loadCategory($nodeId);
 
         return [
             'id' => $result['id'],

@@ -165,6 +165,31 @@ final class HierarchyRepository
         return $newId;
     }
 
+    public static function hasCategoryContentTable(mysqli $connection): bool
+    {
+        $result = $connection->query(
+            "SELECT 1 FROM information_schema.TABLES
+             WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'category_content' LIMIT 1"
+        );
+        $exists = $result->num_rows === 1;
+        $result->close();
+
+        return $exists;
+    }
+
+    /** Creates or clears the editable category banner description. */
+    public function saveCategoryBannerDescription(int $categoryId, ?string $description): void
+    {
+        $fieldKey = 'category_banner_description';
+        $stmt = $this->connection->prepare(
+            'INSERT INTO category_content (category_id, field_key, value) VALUES (?, ?, ?) '
+            . 'ON DUPLICATE KEY UPDATE value = ?'
+        );
+        $stmt->bind_param('isss', $categoryId, $fieldKey, $description, $description);
+        $stmt->execute();
+        $stmt->close();
+    }
+
     /**
      * Updates the templating flags for a series.
      */
