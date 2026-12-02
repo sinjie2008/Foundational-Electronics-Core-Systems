@@ -1,4 +1,4 @@
-import { MediaApi, escapeHtml, formatSize } from './media_api.js?v=2612a8710c9e';
+import { MediaApi, escapeHtml, formatSize } from './media_api.js?v=909f6c57fb26';
 
 /** A reusable picker changes only the form draft; its original Save button persists it. */
 export class MediaPicker {

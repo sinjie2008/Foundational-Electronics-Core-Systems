@@ -47,6 +47,7 @@ final class ModuleBridge
         'api/media/purge.php' => [\CatalogSuite\Controllers\MediaLibraryController::class, 'run'],
         'api/catalog/hierarchy.php' => [CatalogReadController::class, 'hierarchy'],
         'api/catalog/search.php' => [CatalogReadController::class, 'search'],
+        'api/catalog/landing' => [\CatalogSuite\Controllers\PublicProductApiController::class, 'landing'],
         'api/catalog/csv-download.php' => [CatalogOperationsController::class, 'csvDownload'],
         'api/catalog/csv-export.php' => [CatalogOperationsController::class, 'csvExport'],
         'api/catalog/csv-history.php' => [CatalogOperationsController::class, 'csvHistory'],

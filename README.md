@@ -155,9 +155,9 @@ Place images in the configured Catalog media directory and enter their relative 
 
 | Placement | `category_path` on the category row | CSV image column | Reference size |
 |---|---|---|---|
-| Hero on `/products/general` | `General Products` | `category_hero_image_media_id` | 560 × 320 px |
+| Hero on `/products/general` | `General Products` | `category_hero_image_media_id` | 1320 × 396 px |
 | EMC banner on `/products/general` | `General Products > EMC Components` | `category_banner_image_media_id` | 1320 × 420 px |
-| Hero on `/products/general/emc` | `General Products > EMC Components` | `category_hero_image_media_id` | 560 × 320 px |
+| Hero on `/products/general/emc` | `General Products > EMC Components` | `category_hero_image_media_id` | 1320 × 396 px |
 | Chip Inductor icon on `/products/general` | `General Products > EMC Components > Chip Inductor` | `category_icon_image_media_id` | 86 × 66 px |
 
 Use `category_introduction` for the hero text or child category overview. Use `category_banner_description` for the family banner copy. The Automotive page uses the same column names on its own category paths.

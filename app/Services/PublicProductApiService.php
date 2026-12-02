@@ -27,8 +27,8 @@ final class PublicProductApiService
             'requiresMigration' => false,
             'requiresImport' => false,
             'requiresManualSync' => false,
-            'endpointCount' => 12,
-            'endpoints' => ['/api/','/api/health','/api/tree','/api/resolve/{path}','/api/categories/{path}','/api/series/{path}','/api/series/{path}/fields','/api/series/{path}/parts','/api/series/{path}/facets','/api/search?q={keyword}', '/api/series/{path}/summary', '/api/categories/{path}/summaries'],
+            'endpointCount' => 13,
+            'endpoints' => ['/api/','/api/health','/api/tree','/api/resolve/{path}','/api/categories/{path}','/api/series/{path}','/api/series/{path}/fields','/api/series/{path}/parts','/api/series/{path}/facets','/api/search?q={keyword}', '/api/series/{path}/summary', '/api/categories/{path}/summaries', '/api/catalog/landing'],
             'tree' => $this->tree(),
         ];
     }
@@ -37,6 +37,11 @@ final class PublicProductApiService
     {
         $r = $this->db->query('SELECT 1'); $r->close();
         return ['status' => 'ok', 'database' => 'connected', 'writeOperations' => false];
+    }
+
+    public function landing(): array
+    {
+        return (new ProductsLandingContentService($this->db))->landing();
     }
 
     public function tree(): array

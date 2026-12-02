@@ -14,6 +14,27 @@ use Throwable;
 /** GET-only browser entrypoint for the live public product API. */
 final class PublicProductApiController
 {
+    /** Fixed-path adapter used by Laravel hosts that do not rewrite through /api/index.php. */
+    public function landing(): void
+    {
+        $out = new HttpResponder();
+        $out->setCorrelationId(Request::correlationId());
+        try {
+            Transport::header('Cache-Control: no-store');
+            Transport::header('X-Content-Type-Options: nosniff');
+            if (Request::method() !== 'GET') {
+                Transport::header('Allow: GET');
+                throw new CatalogApiException('METHOD_NOT_ALLOWED', 'Only GET is supported.', 405);
+            }
+            $out->sendJson(['success' => true, 'data' => (new PublicProductApiService(Db::connection()))->landing()]);
+        } catch (CatalogApiException $e) {
+            $out->sendError($e->getErrorCode(), $e->getMessage(), $e->getStatusCode(), $e->getDetails());
+        } catch (Throwable $e) {
+            error_log('Public Product API failure: ' . $e->getMessage());
+            $out->sendError('INTERNAL_ERROR', 'The public product API is unavailable. Check the existing database connection and tables.', 500);
+        }
+    }
+
     public function run(): void
     {
         $out = new HttpResponder(); $out->setCorrelationId(Request::correlationId());
@@ -26,6 +47,7 @@ final class PublicProductApiController
                 $route==='health' => $api->health(),
                 $route==='tree' => $api->tree(),
                 $route==='search' => $api->search((string)($_GET['q']??'')),
+                $route==='catalog/landing' => $api->landing(),
                 str_starts_with($route,'resolve/') => $api->resolve(substr($route,8)),
                 str_starts_with($route,'categories/') => $this->category($api, substr($route, 11)),
                 str_starts_with($route,'series/') => $this->series($api,substr($route,7)),

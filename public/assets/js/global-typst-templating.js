@@ -1,5 +1,5 @@
-import { MediaApi } from './media_api.js?v=2612a8710c9e';
-import { MediaPicker } from './media_picker.js?v=2612a8710c9e';
+import { MediaApi } from './media_api.js?v=909f6c57fb26';
+import { MediaPicker } from './media_picker.js?v=909f6c57fb26';
 export class GlobalTypstTemplatePage {
     constructor() {
         this.state = {

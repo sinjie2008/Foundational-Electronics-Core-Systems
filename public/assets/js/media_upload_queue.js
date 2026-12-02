@@ -1,4 +1,4 @@
-import { MediaApi, escapeHtml as e, formatSize, operationKey } from './media_api.js?v=2612a8710c9e';
+import { MediaApi, escapeHtml as e, formatSize, operationKey } from './media_api.js?v=909f6c57fb26';
 
 export class MediaUploadQueue {
     constructor(capabilities, onComplete, onMap) {

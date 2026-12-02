@@ -1,4 +1,4 @@
-import { MediaApi, escapeHtml as e, operationKey } from './media_api.js?v=2612a8710c9e';
+import { MediaApi, escapeHtml as e, operationKey } from './media_api.js?v=909f6c57fb26';
 
 /** Manual and CSV mapping share the server's preview, concurrency and execution rules. */
 export class MediaMapping {

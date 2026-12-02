@@ -11,7 +11,7 @@ final class CatalogCsvCategoryColumns
     {
         return [
             'category_introduction' => ['Category Introduction', 'text'],
-            'category_hero_image_media_id' => ['Category Hero Image 560 x 320', 'image'],
+            'category_hero_image_media_id' => ['Category Hero Image 1320 x 396', 'image'],
             'category_hero_image_alt' => ['Hero Image Alt Text', 'text'],
             'category_banner_image_media_id' => ['Category Banner 1320 x 420', 'image'],
             'category_banner_description' => ['Category Banner Description', 'text'],

@@ -44,6 +44,13 @@ final class Seeder
                 CONSTRAINT fk_category_content_owner FOREIGN KEY (category_id) REFERENCES category(id) ON DELETE CASCADE
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
             SQL,
+            <<<SQL
+            CREATE TABLE IF NOT EXISTS products_landing_content (
+                field_key VARCHAR(64) NOT NULL PRIMARY KEY,
+                value TEXT NULL,
+                updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+            SQL,
                         <<<SQL
             CREATE TABLE IF NOT EXISTS product (
                 id INT AUTO_INCREMENT PRIMARY KEY,
@@ -126,6 +133,17 @@ final class Seeder
         foreach ($schemaStatements as $statement) {
             $this->connection->query($statement);
         }
+
+        $landingDefaults = [
+            'products_landing_introduction' => 'Comprehensive range of general and automotive electronic components, including EMC, magnetic, transformer, and wireless power solutions, engineered for high efficiency and reliable performance.',
+            'products_landing_hero_image_alt' => 'Superworld Product Portfolio',
+        ];
+        $landingInsert = $this->connection->prepare('INSERT IGNORE INTO products_landing_content (field_key,value) VALUES (?,?)');
+        foreach ($landingDefaults as $fieldKey => $value) {
+            $landingInsert->bind_param('ss', $fieldKey, $value);
+            $landingInsert->execute();
+        }
+        $landingInsert->close();
 
         $this->ensureTypstTemplatingColumn();
         $this->ensureColumnExists(

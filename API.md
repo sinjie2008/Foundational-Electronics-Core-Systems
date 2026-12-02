@@ -12,7 +12,7 @@ Clients can send `X-Correlation-ID`. Download endpoints stream files. Do not int
 
 ## Public Product API
 
-The read-only path API queries the existing catalog tables directly. It requires no import, synchronization job or additional schema. Its JSON responses use the legacy `success`, `data`, `correlationId` envelope; errors use `success: false`, `errorCode`, `message` and `details`.
+The read-only path API queries the existing catalog tables directly. It requires no import or synchronization job. Its JSON responses use the legacy `success`, `data`, `correlationId` envelope; errors use `success: false`, `errorCode`, `message` and `details`. The Products landing endpoint also reads the additive landing content table created by schema setup.
 
 | Endpoint | Behaviour |
 |---|---|
@@ -28,6 +28,7 @@ The read-only path API queries the existing catalog tables directly. It requires
 | `GET /api/search?q={keyword}` | Matching category/series names and product SKU, name or description. |
 | `GET /api/series/{path}/summary` | Part count, engineering summaries and public media for one Series. |
 | `GET /api/categories/{path}/summaries` | Batch summaries for a category and its descendants, grouped by direct parent category. |
+| `GET /api/catalog/landing` | Products landing-page introduction and public hero image URL. |
 
 Use the `path` returned by the tree or resolve response. Paths follow the category hierarchy and current names; duplicate sibling names receive ID suffixes that avoid other sibling slugs. Renaming or reparenting nodes can change their paths. The parts route is `/parts`; there is no separate public `/products` route.
 
@@ -39,9 +40,15 @@ Catalog Manager opts in to this field on `GET /public/api/catalog/hierarchy.php?
 
 Category media URLs use the CSV image column as their key. Series and part media URLs use the existing metadata or part field key. Each URL targets the registered public-alias route `/api/media/public.php`.
 
+`GET /api/catalog/landing` returns `data.content` with `products_landing_introduction` and `products_landing_hero_image_alt`, plus `data.media.products_landing_hero_image_media_id` when the registered public image resolves. Its stored `products_landing_hero_image_media_id` is the Media Library UUID. The additive `products_landing_content` table is created by schema setup; the original Products introduction is inserted only when its row is absent.
+
+Catalog Manager virtual-root and category hero editing uses the legacy action envelope. `GET catalog.php?action=v1.getProductsLandingContent` returns editable content including its stored media UUID and the resolved `media` URL. `POST catalog.php?action=v1.saveProductsLandingContent` accepts `{ "content": {"products_landing_introduction":"...", "products_landing_hero_image_alt":"..."}, "mediaSelections": {"products_landing_hero_image_media_id":{"mediaId":"<uuid>"}} }`. Omit a field to preserve it; send `mediaId: null` to clear the image. Media selection requires a ready, readable, public Catalog image and normal attach/replace permission.
+
+`GET catalog.php?action=v1.getCategoryHeroContent&categoryId={id}` and `POST catalog.php?action=v1.saveCategoryHeroContent` expose the same picker contract for General Products, Automotive Products, and their immediate category children. The editor response labels the image slot `Category Hero Image 1320 x 396` and instructs the manager to select a 1320 x 396 image from the Media Library. The editable keys are `category_hero_image_media_id` and `category_hero_image_alt`; the save body is `{ "categoryId": 1, "content": {"category_hero_image_alt":"..."}, "mediaSelections": {"category_hero_image_media_id":{"mediaId":"<uuid>"}} }`. The existing CSV column heading remains unchanged. Category banner and icon fields are not accepted by this editor.
+
 Series responses add `mediaDetails`, keyed by file field and containing `{filename,mimeType}` only when the public alias is registered and its readable file bytes match a supported image, PDF or GLB type. Valid raster image details also include their actual `width` and `height`. Parts responses add the same `mediaDetails` map to each part with validated files. Existing `media` URL maps and product values are unchanged; invalid or missing files are omitted from `mediaDetails`. File entries in Series `facets` include `validPdfCount`, the full-Series number of products whose registered alias for that field validates as a readable PDF. This count is independent of the current parts page. Media validation is local and read-only; it does not make HTTP requests to public URLs.
 
-The development router and Apache `api/.htaccess` rules expose these routes for both supported standalone document roots while retaining existing file endpoints. Apache requires `mod_rewrite` and permission to use these rules; Nginx needs equivalent routing. The optional Laravel bridge continues to mount its existing file/action endpoints; mounting this path API in a Laravel host requires equivalent host routing.
+The development router and Apache `api/.htaccess` rules expose these routes for both supported standalone document roots while retaining existing file endpoints. Apache requires `mod_rewrite` and permission to use these rules. Nginx needs equivalent routing. The optional Laravel bridge mounts `/api/catalog/landing` alongside its file/action endpoints. The other public path routes require equivalent host routing.
 
 ### Series summaries
 

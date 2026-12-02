@@ -58,6 +58,14 @@ final class MediaReferenceRepository
                     'category_icon_image_media_id'
                 )";
         }
+        if ($this->has('products_landing_content') && $this->has('media_asset')) {
+            $queries[] = "SELECT 'products_landing_content' AS owner_type,
+                1 AS owner_id, 4 AS field_id, 'products_landing_content' AS field_scope,
+                CONCAT('__library__/', a.id, '/', a.stored_filename) AS value
+                FROM products_landing_content c
+                JOIN media_asset a ON a.id=c.value
+                WHERE c.field_key='products_landing_hero_image_media_id'";
+        }
         foreach (['typst_variables' => 'typst_variable', 'latex_variables' => 'latex_variable'] as $table => $type) {
             if ($this->hasColumn($table, 'field_value')) {
                 $queries[] = "SELECT '$type' AS owner_type,id AS owner_id,id AS field_id,'image' AS field_scope,field_value AS value FROM $table WHERE field_type IN ('image','file') AND COALESCE(field_value,'')<>''";

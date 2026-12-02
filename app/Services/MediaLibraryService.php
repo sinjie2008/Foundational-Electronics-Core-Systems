@@ -190,6 +190,8 @@ final class MediaLibraryService
                 $row['productId'] = $product === null ? null : (int) $product['id'];
             } elseif (in_array($row['owner_type'], ['series','field_default','category_content'], true)) {
                 $node = $row['owner_id'];
+            } elseif ($row['owner_type'] === 'products_landing_content') {
+                $row['field'] = ['id' => 4, 'field_key' => 'products_landing_hero_image_media_id', 'label' => 'Products Landing Hero Image'];
             } elseif ($row['owner_type'] === 'typst_variable') {
                 $variable = $this->repository->one('SELECT id,field_key,series_id FROM typst_variables WHERE id=?', [$row['owner_id']]);
                 $node = $variable['series_id'] ?? null;

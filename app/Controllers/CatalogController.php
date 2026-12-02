@@ -108,8 +108,10 @@ final class CatalogController
                 $this->bootstrap();
             }
             $data = $this->dispatch($action, $method);
-            // CSV import and restore already synchronize relationships inside their transaction.
-            if ($isWrite && !in_array($action, ['v1.importCsv', 'v1.restoreCsv'], true)) {
+            // These actions synchronize media relationships inside their own transaction.
+            if ($isWrite && !in_array($action, [
+                'v1.importCsv', 'v1.restoreCsv', 'v1.saveProductsLandingContent', 'v1.saveCategoryHeroContent',
+            ], true)) {
                 \CatalogSuite\Support\MediaRuntime::sync($this->connection);
             }
             if ($data === self::RESPONSE_STREAMED) {
@@ -251,6 +253,20 @@ final class CatalogController
             case 'v1.listHierarchy':
                 $this->requestReader->requireMethod('GET', $method);
                 return $this->hierarchyService->listHierarchy();
+            case 'v1.getProductsLandingContent':
+                $this->requestReader->requireMethod('GET', $method);
+                \CatalogSuite\Http\MediaAccess::requirePermission('view');
+                return (new \CatalogSuite\Services\ProductsLandingContentService($this->connection))->landingForManager();
+            case 'v1.saveProductsLandingContent':
+                $this->requestReader->requireMethod('POST', $method);
+                return (new \CatalogSuite\Services\ProductsLandingContentService($this->connection))->saveLanding($this->requestReader->readJsonBody());
+            case 'v1.getCategoryHeroContent':
+                $this->requestReader->requireMethod('GET', $method);
+                \CatalogSuite\Http\MediaAccess::requirePermission('view');
+                return (new \CatalogSuite\Services\ProductsLandingContentService($this->connection))->categoryHero((int) ($_GET['categoryId'] ?? 0));
+            case 'v1.saveCategoryHeroContent':
+                $this->requestReader->requireMethod('POST', $method);
+                return (new \CatalogSuite\Services\ProductsLandingContentService($this->connection))->saveCategoryHero($this->requestReader->readJsonBody());
             case 'v1.saveNode':
                 $this->requestReader->requireMethod('POST', $method);
                 $payload = $this->requestReader->readJsonBody();
