@@ -27,6 +27,7 @@ final class ProductsLandingContentService
     {
         $manager = $this->landingForManager();
         unset($manager['content']['products_landing_hero_image_media_id']);
+        unset($manager['content']['products_landing_hero_mobile_image_media_id']);
         return $manager;
     }
 
@@ -34,14 +35,16 @@ final class ProductsLandingContentService
     public function landingForManager(): array
     {
         $stored = $this->readContent('products_landing_content', null);
-        $content = array_intersect_key($stored, array_flip([...self::LANDING_FIELDS, 'products_landing_hero_image_media_id']));
+        $content = array_intersect_key($stored, array_flip([...self::LANDING_FIELDS, 'products_landing_hero_image_media_id', 'products_landing_hero_mobile_image_media_id']));
         $content += [
             'products_landing_introduction' => 'Comprehensive range of general and automotive electronic components, including EMC, magnetic, transformer, and wireless power solutions, engineered for high efficiency and reliable performance.',
             'products_landing_hero_image_media_id' => null,
+            'products_landing_hero_mobile_image_media_id' => null,
             'products_landing_hero_image_alt' => 'Superworld Product Portfolio',
         ];
         $media = (new PublicCatalogMediaResolver($this->db))->legacyUrls([
             'products_landing_hero_image_media_id' => $content['products_landing_hero_image_media_id'],
+            'products_landing_hero_mobile_image_media_id' => $content['products_landing_hero_mobile_image_media_id'],
         ], true);
         return ['content' => $content, 'media' => $media];
     }
@@ -55,13 +58,13 @@ final class ProductsLandingContentService
             throw new CatalogApiException('VALIDATION_ERROR', 'Content and media selections must be objects.', 422);
         }
         $this->rejectUnknownKeys($content, self::LANDING_FIELDS);
-        $this->rejectUnknownKeys($selections, ['products_landing_hero_image_media_id']);
+        $this->rejectUnknownKeys($selections, ['products_landing_hero_image_media_id', 'products_landing_hero_mobile_image_media_id']);
         foreach (self::LANDING_FIELDS as $key) {
             if (array_key_exists($key, $content)) {
                 $this->validateText($key, $content[$key]);
             }
         }
-        $this->saveContent('products_landing_content', null, $content, $selections, self::LANDING_FIELDS, 'products_landing_hero_image_media_id');
+        $this->saveContent('products_landing_content', null, $content, $selections, self::LANDING_FIELDS, ['products_landing_hero_image_media_id', 'products_landing_hero_mobile_image_media_id']);
         return $this->landingForManager();
     }
 
@@ -72,6 +75,7 @@ final class ProductsLandingContentService
         $content = $this->readContent('category_content', $categoryId);
         $media = (new PublicCatalogMediaResolver($this->db))->legacyUrls([
             'category_hero_image_media_id' => $content['category_hero_image_media_id'] ?? null,
+            'category_hero_mobile_image_media_id' => $content['category_hero_mobile_image_media_id'] ?? null,
         ], true);
         return [
             'categoryId' => $categoryId,
@@ -80,7 +84,7 @@ final class ProductsLandingContentService
                 'label' => 'Category Hero Image 1320 x 396',
                 'guidance' => 'Select a 1320 x 396 image from the Media Library.',
             ],
-            'content' => array_intersect_key($content, array_flip(['category_hero_image_media_id', 'category_hero_image_alt'])),
+            'content' => array_intersect_key($content, array_flip(['category_hero_image_media_id', 'category_hero_mobile_image_media_id', 'category_hero_image_alt'])),
             'media' => $media,
         ];
     }
@@ -99,22 +103,24 @@ final class ProductsLandingContentService
             throw new CatalogApiException('VALIDATION_ERROR', 'Content and media selections must be objects.', 422);
         }
         $this->rejectUnknownKeys($content, ['category_hero_image_alt']);
-        $this->rejectUnknownKeys($selections, ['category_hero_image_media_id']);
+        $this->rejectUnknownKeys($selections, ['category_hero_image_media_id', 'category_hero_mobile_image_media_id']);
         if (array_key_exists('category_hero_image_alt', $content)) {
             $this->validateText('category_hero_image_alt', $content['category_hero_image_alt']);
         }
-        $this->saveContent('category_content', (int) $categoryId, $content, $selections, ['category_hero_image_alt'], 'category_hero_image_media_id');
+        $this->saveContent('category_content', (int) $categoryId, $content, $selections, ['category_hero_image_alt'], ['category_hero_image_media_id', 'category_hero_mobile_image_media_id']);
         return $this->categoryHero((int) $categoryId);
     }
 
     /** @param array<string, mixed> $content @param array<string, mixed> $selections @param list<string> $textFields */
-    private function saveContent(string $table, ?int $ownerId, array $content, array $selections, array $textFields, string $imageKey): void
+    private function saveContent(string $table, ?int $ownerId, array $content, array $selections, array $textFields, array $imageKeys): void
     {
-        $mediaSelection = $selections[$imageKey] ?? null;
-        $hasMedia = array_key_exists($imageKey, $selections);
-        if ($hasMedia && $mediaSelection !== null && (!is_array($mediaSelection)
-            || (!array_key_exists('mediaId', $mediaSelection) || $mediaSelection['mediaId'] !== null && !is_string($mediaSelection['mediaId'])))) {
-            throw new CatalogApiException('VALIDATION_ERROR', 'Media selection must provide a mediaId or null.', 422);
+        foreach ($imageKeys as $imageKey) {
+            $mediaSelection = $selections[$imageKey] ?? null;
+            $hasMedia = array_key_exists($imageKey, $selections);
+            if ($hasMedia && $mediaSelection !== null && (!is_array($mediaSelection)
+                || (!array_key_exists('mediaId', $mediaSelection) || $mediaSelection['mediaId'] !== null && !is_string($mediaSelection['mediaId'])))) {
+                throw new CatalogApiException('VALIDATION_ERROR', 'Media selection must provide a mediaId or null.', 422);
+            }
         }
         $this->db->begin_transaction();
         try {
@@ -133,8 +139,12 @@ final class ProductsLandingContentService
                 $lock->close();
                 $this->requireSupportedCategory((int) $ownerId);
             }
-            $existing = $this->storedValue($table, $ownerId, $imageKey);
-            if ($hasMedia) {
+            foreach ($imageKeys as $imageKey) {
+                $mediaSelection = $selections[$imageKey] ?? null;
+                if (!array_key_exists($imageKey, $selections)) {
+                    continue;
+                }
+                $existing = $this->storedValue($table, $ownerId, $imageKey);
                 if ($mediaSelection === null || $mediaSelection['mediaId'] === null) {
                     if ($existing !== null && $existing !== '') {
                         MediaAccess::requirePermission('replace');

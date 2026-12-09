@@ -1,4 +1,4 @@
-import { MediaApi } from './media_api.js?v=909f6c57fb26';
+import { MediaApi } from './media_api.js?v=dfb26efdea97';
 /**
  * catalog_csv.js
  * Dedicated CSV import/export + truncate management page bindings.

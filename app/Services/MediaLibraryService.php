@@ -191,7 +191,9 @@ final class MediaLibraryService
             } elseif (in_array($row['owner_type'], ['series','field_default','category_content'], true)) {
                 $node = $row['owner_id'];
             } elseif ($row['owner_type'] === 'products_landing_content') {
-                $row['field'] = ['id' => 4, 'field_key' => 'products_landing_hero_image_media_id', 'label' => 'Products Landing Hero Image'];
+                $row['field'] = (int) $row['field_id'] === 5
+                    ? ['id' => 5, 'field_key' => 'products_landing_hero_mobile_image_media_id', 'label' => 'Products Landing Mobile Hero Image']
+                    : ['id' => 4, 'field_key' => 'products_landing_hero_image_media_id', 'label' => 'Products Landing Hero Image'];
             } elseif ($row['owner_type'] === 'typst_variable') {
                 $variable = $this->repository->one('SELECT id,field_key,series_id FROM typst_variables WHERE id=?', [$row['owner_id']]);
                 $node = $variable['series_id'] ?? null;
@@ -205,8 +207,13 @@ final class MediaLibraryService
             if (in_array($row['owner_type'], ['series','product','field_default'], true)) {
                 $row['field'] = $this->repository->one('SELECT id,field_key,label FROM series_custom_field WHERE id=?', [$row['field_id']]);
             } elseif ($row['owner_type'] === 'category_content') {
-                $labels = [1 => 'Hero Image', 2 => 'Category Banner', 3 => 'Category Icon'];
-                $row['field'] = ['id' => (int)$row['field_id'], 'field_key' => 'category_image', 'label' => $labels[(int)$row['field_id']] ?? 'Category Image'];
+                $labels = [1 => 'Hero Image', 2 => 'Category Banner', 3 => 'Category Icon', 4 => 'Mobile Hero Image'];
+                $fieldId = (int) $row['field_id'];
+                $row['field'] = [
+                    'id' => $fieldId,
+                    'field_key' => $fieldId === 4 ? 'category_hero_mobile_image_media_id' : 'category_image',
+                    'label' => $labels[$fieldId] ?? 'Category Image',
+                ];
             }
             if ($row['owner_type'] === 'field_default') {
                 if ($row['field_scope'] === 'product_attribute') {

@@ -45,6 +45,7 @@ final class MediaReferenceRepository
                 c.category_id AS owner_id,
                 CASE c.field_key
                     WHEN 'category_hero_image_media_id' THEN 1
+                    WHEN 'category_hero_mobile_image_media_id' THEN 4
                     WHEN 'category_banner_image_media_id' THEN 2
                     WHEN 'category_icon_image_media_id' THEN 3
                     ELSE 0 END AS field_id,
@@ -54,6 +55,7 @@ final class MediaReferenceRepository
                 JOIN media_asset a ON a.id=c.value
                 WHERE c.field_key IN (
                     'category_hero_image_media_id',
+                    'category_hero_mobile_image_media_id',
                     'category_banner_image_media_id',
                     'category_icon_image_media_id'
                 )";
@@ -65,6 +67,12 @@ final class MediaReferenceRepository
                 FROM products_landing_content c
                 JOIN media_asset a ON a.id=c.value
                 WHERE c.field_key='products_landing_hero_image_media_id'";
+            $queries[] = "SELECT 'products_landing_content' AS owner_type,
+                1 AS owner_id, 5 AS field_id, 'products_landing_content' AS field_scope,
+                CONCAT('__library__/', a.id, '/', a.stored_filename) AS value
+                FROM products_landing_content c
+                JOIN media_asset a ON a.id=c.value
+                WHERE c.field_key='products_landing_hero_mobile_image_media_id'";
         }
         foreach (['typst_variables' => 'typst_variable', 'latex_variables' => 'latex_variable'] as $table => $type) {
             if ($this->hasColumn($table, 'field_value')) {

@@ -1,6 +1,6 @@
-import { MediaApi, escapeHtml as e, formatSize } from './media_api.js?v=909f6c57fb26';
-import { MediaUploadQueue } from './media_upload_queue.js?v=909f6c57fb26';
-import { MediaMapping } from './media_mapping.js?v=909f6c57fb26';
+import { MediaApi, escapeHtml as e, formatSize } from './media_api.js?v=dfb26efdea97';
+import { MediaUploadQueue } from './media_upload_queue.js?v=dfb26efdea97';
+import { MediaMapping } from './media_mapping.js?v=dfb26efdea97';
 
 export class MediaLibraryPage {
     constructor() {

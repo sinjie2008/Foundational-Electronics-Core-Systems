@@ -72,8 +72,14 @@ final class PublicProductApiService
         }
         $content = $this->categoryContent((int) $n['id']);
         $imageFields = array_filter(CatalogCsvCategoryColumns::definitions(), static fn (array $field): bool => $field[1] === 'image');
+        $media = $this->publicMedia(array_intersect_key($content, $imageFields), true);
+        $mobileHeroId = $content['category_hero_mobile_image_media_id'] ?? null;
+        $media += $this->mediaResolver()->legacyUrls([
+            'category_hero_mobile_image_media_id' => $mobileHeroId,
+        ], true);
+        unset($content['category_hero_mobile_image_media_id']);
         return ['resource'=>$this->pub($n),'breadcrumb'=>$this->breadcrumb((int)$n['id']),'children'=>$items,
-            'content'=>$content,'media'=>$this->publicMedia(array_intersect_key($content, $imageFields), true)];
+            'content'=>$content,'media'=>$media];
     }
 
     public function series(string $path): array
@@ -285,7 +291,7 @@ final class PublicProductApiService
         $allowed = CatalogCsvCategoryColumns::definitions();
         while ($row = $rows->fetch_assoc()) {
             $key = (string) $row['field_key'];
-            if (isset($allowed[$key])) {
+            if (isset($allowed[$key]) || $key === 'category_hero_mobile_image_media_id') {
                 $content[$key] = $row['value'];
             }
         }

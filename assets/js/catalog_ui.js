@@ -115,9 +115,11 @@ export class CatalogUI {
             productsLandingIntroduction: '#products-landing-introduction',
             productsLandingHeroAlt: '#products-landing-hero-alt',
             productsLandingHeroCurrent: '#products-landing-hero-current',
+            productsLandingHeroMobileCurrent: '#products-landing-hero-mobile-current',
             categoryHeroEditor: '#category-hero-editor',
             categoryHeroAlt: '#category-hero-alt',
             categoryHeroCurrent: '#category-hero-current',
+            categoryHeroMobileCurrent: '#category-hero-mobile-current',
         };
 
         this.STATUS_TARGETS = {
@@ -1242,11 +1244,12 @@ export class CatalogUI {
     }
 
     beginHeroEditor(target, editor, current) {
-        const context = { target, editor, current, ready: false, draft: undefined };
+        const context = { target, editor, current, ready: false, drafts: { desktop: undefined, mobile: undefined } };
         this.state.heroEditor = context;
         this.setHeroEditorReady(context, false);
         this.$el(editor).find('input, textarea').val('');
         this.$el(current).text('Loading hero content…');
+        this.$el(this.heroCurrentElement(context, 'mobile')).empty();
         return context;
     }
 
@@ -1260,15 +1263,15 @@ export class CatalogUI {
         return context?.editor === editor && context.ready ? context : null;
     }
 
-    async pickHeroImage(editor) {
+    async pickHeroImage(editor, slot = 'desktop') {
         const context = this.activeHeroEditor(editor);
         if (!context) return;
         this.setHeroEditorReady(context, false);
         try {
             const asset = await MediaPicker.pick({ imageOnly: true });
             if (!asset || this.state.heroEditor !== context) return;
-            context.draft = asset.id;
-            this.showMediaAssignment(context.current, null, asset);
+            context.drafts[slot] = asset.id;
+            this.showMediaAssignment(this.heroCurrentElement(context, slot), null, asset);
         } catch (error) {
             if (this.state.heroEditor === context) {
                 this.setStatusWithError('catalog', 'Unable to select a hero image.', error);
@@ -1278,11 +1281,18 @@ export class CatalogUI {
         }
     }
 
-    clearHeroImage(editor) {
+    clearHeroImage(editor, slot = 'desktop') {
         const context = this.activeHeroEditor(editor);
         if (!context) return;
-        context.draft = null;
-        this.showMediaAssignment(context.current, null, null, true);
+        context.drafts[slot] = null;
+        this.showMediaAssignment(this.heroCurrentElement(context, slot), null, null, true);
+    }
+
+    heroCurrentElement(context, slot) {
+        if (context.editor === 'productsRootEditor') {
+            return slot === 'mobile' ? 'productsLandingHeroMobileCurrent' : context.current;
+        }
+        return slot === 'mobile' ? 'categoryHeroMobileCurrent' : context.current;
     }
 
     async saveHeroEditor(context, action, payload, successMessage, reload) {
@@ -1313,6 +1323,7 @@ export class CatalogUI {
             page.$el('productsLandingIntroduction').val(content.products_landing_introduction ?? '');
             page.$el('productsLandingHeroAlt').val(content.products_landing_hero_image_alt ?? '');
             page.showMediaAssignment(context.current, content.products_landing_hero_image_media_id);
+            page.showMediaAssignment('productsLandingHeroMobileCurrent', content.products_landing_hero_mobile_image_media_id);
             page.setHeroEditorReady(context, true);
         } catch (error) {
             if (page.state.heroEditor === context) {
@@ -1335,6 +1346,7 @@ export class CatalogUI {
             $('#category-hero-image-label').text(data.heroImageField?.label || 'Category Hero Image 1320 x 396');
             $('#category-hero-image-guidance').text(data.heroImageField?.guidance || 'Select a 1320 x 396 image from the Media Library.');
             page.showMediaAssignment(context.current, content.category_hero_image_media_id);
+            page.showMediaAssignment('categoryHeroMobileCurrent', content.category_hero_mobile_image_media_id);
             page.setHeroEditorReady(context, true);
         } catch (error) {
             if (page.state.heroEditor === context) {
@@ -2224,6 +2236,8 @@ export class CatalogUI {
 
         $('#products-landing-hero-pick').on('click', () => page.pickHeroImage('productsRootEditor'));
         $('#products-landing-hero-clear').on('click', () => page.clearHeroImage('productsRootEditor'));
+        $('#products-landing-hero-mobile-pick').on('click', () => page.pickHeroImage('productsRootEditor', 'mobile'));
+        $('#products-landing-hero-mobile-clear').on('click', () => page.clearHeroImage('productsRootEditor', 'mobile'));
 
         $('#products-landing-save').on('click', () => {
             const context = page.activeHeroEditor('productsRootEditor');
@@ -2235,8 +2249,11 @@ export class CatalogUI {
                 },
                 mediaSelections: {},
             };
-            if (context.draft !== undefined) {
-                payload.mediaSelections.products_landing_hero_image_media_id = { mediaId: context.draft };
+            if (context.drafts.desktop !== undefined) {
+                payload.mediaSelections.products_landing_hero_image_media_id = { mediaId: context.drafts.desktop };
+            }
+            if (context.drafts.mobile !== undefined) {
+                payload.mediaSelections.products_landing_hero_mobile_image_media_id = { mediaId: context.drafts.mobile };
             }
             return page.saveHeroEditor(context, 'v1.saveProductsLandingContent', payload,
                 'Products landing content saved.', () => page.loadProductsLandingEditor());
@@ -2244,6 +2261,8 @@ export class CatalogUI {
 
         $('#category-hero-pick').on('click', () => page.pickHeroImage('categoryHeroEditor'));
         $('#category-hero-clear').on('click', () => page.clearHeroImage('categoryHeroEditor'));
+        $('#category-hero-mobile-pick').on('click', () => page.pickHeroImage('categoryHeroEditor', 'mobile'));
+        $('#category-hero-mobile-clear').on('click', () => page.clearHeroImage('categoryHeroEditor', 'mobile'));
 
         $('#category-hero-save').on('click', () => {
             const context = page.activeHeroEditor('categoryHeroEditor');
@@ -2253,8 +2272,11 @@ export class CatalogUI {
                 content: { category_hero_image_alt: page.$el('categoryHeroAlt').val() },
                 mediaSelections: {},
             };
-            if (context.draft !== undefined) {
-                payload.mediaSelections.category_hero_image_media_id = { mediaId: context.draft };
+            if (context.drafts.desktop !== undefined) {
+                payload.mediaSelections.category_hero_image_media_id = { mediaId: context.drafts.desktop };
+            }
+            if (context.drafts.mobile !== undefined) {
+                payload.mediaSelections.category_hero_mobile_image_media_id = { mediaId: context.drafts.mobile };
             }
             return page.saveHeroEditor(context, 'v1.saveCategoryHeroContent', payload,
                 'Category hero saved.', () => page.loadCategoryHeroEditor(context.target));

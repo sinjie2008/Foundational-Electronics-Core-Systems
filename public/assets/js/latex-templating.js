@@ -1,4 +1,4 @@
-import { MediaApi } from './media_api.js?v=909f6c57fb26';
+import { MediaApi } from './media_api.js?v=dfb26efdea97';
 export class LatexTemplatePage {
     constructor() {
         this.state = {
