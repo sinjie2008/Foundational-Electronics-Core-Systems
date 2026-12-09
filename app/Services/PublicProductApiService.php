@@ -244,6 +244,58 @@ final class PublicProductApiService
         return ['query'=>$q,'nodes'=>$nodes,'parts'=>$parts];
     }
 
+    /** Resolve selected part identities independently of keyword ranking and SKU spelling. */
+    public function searchPartIds(mixed $requestedIds): array
+    {
+        if (!is_array($requestedIds) || !array_is_list($requestedIds)
+            || $requestedIds === [] || count($requestedIds) > 100) {
+            throw new CatalogApiException('INVALID_QUERY', 'Provide between 1 and 100 part IDs.', 422);
+        }
+
+        $ids = [];
+        foreach ($requestedIds as $value) {
+            $id = is_string($value) && preg_match('/^[1-9][0-9]*$/D', $value)
+                ? filter_var($value, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]])
+                : false;
+            if ($id === false) {
+                throw new CatalogApiException('INVALID_QUERY', 'Part IDs must be positive integers.', 422);
+            }
+            $ids[$id] = $id;
+        }
+
+        $this->load();
+        $placeholders = implode(',', array_fill(0, count($ids), '?'));
+        $statement = $this->db->prepare(
+            "SELECT id, series_id, sku, name, description FROM product WHERE id IN ({$placeholders})"
+        );
+        $statement->execute(array_values($ids));
+        $rows = $statement->get_result();
+        $found = [];
+        while ($part = $rows->fetch_assoc()) {
+            $series = $this->nodes[(int) $part['series_id']] ?? null;
+            if ($series === null || $series['type'] !== 'series') {
+                continue;
+            }
+            $id = (int) $part['id'];
+            $found[$id] = [
+                'id' => $id,
+                'sku' => $part['sku'],
+                'name' => $part['name'],
+                'description' => $part['description'],
+                'series' => $this->pub($series),
+            ];
+        }
+        $statement->close();
+
+        $parts = [];
+        foreach ($ids as $id) {
+            if (isset($found[$id])) {
+                $parts[] = $found[$id];
+            }
+        }
+        return ['query' => '', 'nodes' => [], 'parts' => $parts];
+    }
+
     private function load(): void
     {
         if($this->nodes!==null)return; $r=$this->db->query('SELECT id,parent_id,name,type,display_order FROM category ORDER BY display_order,name,id');$rows=[];$children=[];

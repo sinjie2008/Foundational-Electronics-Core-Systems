@@ -46,6 +46,7 @@ final class PublicProductApiController
                 $route==='' => $api->root(),
                 $route==='health' => $api->health(),
                 $route==='tree' => $api->tree(),
+                $route==='search' && array_key_exists('part_ids', $_GET) => $api->searchPartIds($_GET['part_ids']),
                 $route==='search' => $api->search((string)($_GET['q']??'')),
                 $route==='catalog/landing' => $api->landing(),
                 str_starts_with($route,'resolve/') => $api->resolve(substr($route,8)),

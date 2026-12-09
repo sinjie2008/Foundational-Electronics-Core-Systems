@@ -26,6 +26,7 @@ The read-only path API queries the existing catalog tables directly. It requires
 | `GET /api/series/{path}/parts` | Parts, public custom values, fields and pagination. Parts with registered public file values include a `media` map. |
 | `GET /api/series/{path}/facets` | Value counts for public product fields. |
 | `GET /api/search?q={keyword}` | Matching category/series names and product SKU, name or description. |
+| `GET /api/search?part_ids[]=1453&part_ids[]=1454` | Exact selected parts and their canonical Series references, using the existing search response shape. |
 | `GET /api/series/{path}/summary` | Part count, engineering summaries and public media for one Series. |
 | `GET /api/categories/{path}/summaries` | Batch summaries for a category and its descendants, grouped by direct parent category. |
 | `GET /api/catalog/landing` | Products landing-page introduction and public hero image URL. |
@@ -33,6 +34,8 @@ The read-only path API queries the existing catalog tables directly. It requires
 Use the `path` returned by the tree or resolve response. Paths follow the category hierarchy and current names; duplicate sibling names receive ID suffixes that avoid other sibling slugs. Renaming or reparenting nodes can change their paths. The parts route is `/parts`; there is no separate public `/products` route.
 
 Parts accept `search`, `filter[fieldKey]` (one value or an array of alternatives), `sort` (`id`, `sku`, `name` or a public field key), `direction` (`asc` or `desc`), `page` and `per_page` (1–100, default 25). Field filters match values case-insensitively. Public-hidden fields and metadata are excluded. Other HTTP methods return 405.
+
+Passing `part_ids[]` selects exact-ID mode instead of the keyword query. Supply a list of 1–100 positive integers. Invalid lists return HTTP 422 with `INVALID_QUERY`. The response keeps `data.query`, `data.nodes` and `data.parts`. In exact-ID mode, the first two are an empty string and an empty array respectively. Parts are deduplicated in input order, and unknown IDs are omitted. Without `part_ids[]`, keyword search is unchanged.
 
 `GET /api/categories/{path}` returns the category's banner description at `data.content.category_banner_description`. It reads the existing nullable `category_content.value` by category ID and field key. The key is omitted when no row exists and is `null` when the description is cleared.
 
